@@ -49,12 +49,18 @@ drop policy if exists "user_states_own_update" on public.user_states;
 create policy "user_states_own_update" on public.user_states
   for update using (auth.uid() = user_id);
 
+-- Hàm lấy group_code của user hiện tại (security definer để tránh lỗi vòng lặp RLS)
+create or replace function public.my_group_code()
+returns text language sql security definer stable set search_path = public as $$
+  select group_code from public.profiles where id = auth.uid();
+$$;
+
 -- Thành viên cùng group_code có thể xem chỉ số chăm học trên BXH (KHÔNG thấy tài liệu riêng)
 drop policy if exists "profiles_group_select" on public.profiles;
 create policy "profiles_group_select" on public.profiles
   for select using (
     auth.uid() = id
-    or group_code = (select p.group_code from public.profiles p where p.id = auth.uid())
+    or group_code = public.my_group_code()
   );
 
 drop policy if exists "profiles_own_insert" on public.profiles;
