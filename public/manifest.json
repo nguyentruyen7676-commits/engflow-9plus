@@ -1,0 +1,10 @@
+{
+  "name": "EngFlow 9+ · Ôn thi V-ACT & TNTHPTQG",
+  "short_name": "EngFlow 9+",
+  "description": "Hệ thống ôn thi Tiếng Anh 8-9+ cá nhân hoá: nạp ảnh/PDF, highlight đa màu, OpenQuiz PV/Collocation/Word Form, SRS & AI Tutor",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F8F6F1",
+  "theme_color": "#0F5C4D",
+  "lang": "vi"
+}
