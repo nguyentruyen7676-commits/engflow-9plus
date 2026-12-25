@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F5C4D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>EngFlow 9+ · Ôn thi V-ACT &amp; TNTHPTQG</title>
+  <meta name="description" content="Không gian ôn thi Tiếng Anh 8-9+ cá nhân hoá: nạp ảnh sách/PDF, highlight đa màu, OpenQuiz Vocab/Phrasal Verb/Collocation/Word Form, SRS ngắt quãng, AI giải thích sâu, chuỗi học tập &amp; bảng xếp hạng." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F5C4D'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='bold' font-size='30' fill='%23fff'%3E9%2B%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="./assets/index-CLgFe0k3.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BFP1UJsk.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Desktop / iPad Landscape Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
+      <div class="brand">
+        <div class="brand-mark">9+</div>
+        <div class="brand-text">
+          <strong>EngFlow</strong>
+          <span>V-ACT &amp; TNTHPTQG</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" id="side-nav">
+        <button class="nav-item active" data-view="today"><i data-lucide="sun"></i><span>Hôm nay</span></button>
+        <button class="nav-item" data-view="library"><i data-lucide="folder-plus"></i><span>Kệ sách &amp; Nạp</span></button>
+        <button class="nav-item" data-view="practice"><i data-lucide="pen-tool"></i><span>Luyện bài</span><span class="nav-badge danger hidden" id="badge-wrong">0</span></button>
+        <button class="nav-item" data-view="vocab"><i data-lucide="layers"></i><span>Kho từ Lab</span><span class="nav-badge gold hidden" id="badge-due">0</span></button>
+        <button class="nav-item" data-view="social"><i data-lucide="flame"></i><span>Chuỗi &amp; BXH</span></button>
+        <button class="nav-item" data-view="settings"><i data-lucide="sliders-horizontal"></i><span>Cài đặt</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="profile-chip" id="sidebar-profile-btn" title="Đổi hồ sơ hoặc đồng bộ tài khoản">
+          <span class="avatar" id="side-avatar">🌿</span>
+          <div class="profile-meta">
+            <strong id="side-name">Bạn</strong>
+            <span id="side-sync-label">Lưu trên máy</span>
+          </div>
+          <i data-lucide="chevron-right" class="icon-xs"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrap">
+      <!-- Compact Sticky Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <div class="brand-mark sm">9+</div>
+            <strong id="topbar-title">Hôm nay</strong>
+          </div>
+          <div class="desktop-breadcrumb" id="desktop-title">Hôm nay</div>
+        </div>
+        <div class="topbar-right">
+          <button class="streak-pill" id="topbar-streak-btn" title="Xem chuỗi ngày học &amp; BXH">
+            <span class="flame">🔥</span>
+            <strong id="top-streak">0</strong>
+            <span class="xp-divider">·</span>
+            <span id="top-xp">0 XP</span>
+          </button>
+          <button class="icon-btn" id="open-notes-btn" title="Sổ tay Take Note">
+            <i data-lucide="bookmark"></i>
+            <span class="mini-count" id="top-notes-count">0</span>
+          </button>
+          <button class="icon-btn mobile-only" id="topbar-settings-btn" title="Cài đặt &amp; Tài khoản">
+            <i data-lucide="settings"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active View Container -->
+      <main id="view-root" class="view-root" tabindex="-1"></main>
+    </div>
+
+    <!-- Mobile / iPad Portrait Bottom Navigation -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Điều hướng di động">
+      <button class="bnav-item active" data-view="today"><i data-lucide="sun"></i><span>Hôm nay</span></button>
+      <button class="bnav-item" data-view="library"><i data-lucide="folder-plus"></i><span>Nạp bài</span></button>
+      <button class="bnav-item" data-view="practice"><i data-lucide="pen-tool"></i><span>Luyện</span><span class="bnav-dot hidden" id="mbadge-wrong"></span></button>
+      <button class="bnav-item" data-view="vocab"><i data-lucide="layers"></i><span>Kho từ</span><span class="bnav-dot gold hidden" id="mbadge-due"></span></button>
+      <button class="bnav-item" data-view="social"><i data-lucide="flame"></i><span>Chuỗi</span></button>
+    </nav>
+  </div>
+
+  <!-- Floating Highlight Toolbar (appears when user selects text inside highlightable content) -->
+  <div id="hl-toolbar" class="hl-toolbar hidden" role="toolbar" aria-label="Highlight văn bản">
+    <div class="hl-swatches" id="hl-swatches"></div>
+    <button type="button" class="hl-action-btn" id="hl-ask-btn" title="Hỏi nghĩa nhanh / Lưu từ"><i data-lucide="sparkles"></i><span>Tra &amp; Lưu</span></button>
+    <button type="button" class="hl-close-btn" id="hl-close-btn" aria-label="Đóng"><i data-lucide="x"></i></button>
+  </div>
+
+  <!-- Global Highlight Edit Popover -->
+  <div id="hl-edit-popover" class="hl-edit-popover hidden"></div>
+
+  <!-- AI Tutor Slide-Over Drawer ("Hỏi kỹ lại câu hỏi") -->
+  <div id="ai-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="ai-drawer" class="drawer hidden" aria-label="Trợ lý AI giải thích sâu">
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <span class="ai-dot"></span>
+        <div>
+          <h3>Hỏi kỹ lại câu hỏi</h3>
+          <p id="ai-drawer-sub">Phân tích bẫy, bản chất &amp; kiến thức mở rộng</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="ai-close-btn" aria-label="Đóng"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-body" id="ai-messages"></div>
+    <div class="ai-chips" id="ai-chips">
+      <button data-prompt="Giải thích cực dễ hiểu như cho người mới bắt đầu, từng bước chọn đáp án đúng.">Dễ hiểu nhất</button>
+      <button data-prompt="Vì sao phương án mình chọn (hoặc phương án nhiễu gần nhất) lại sai? Chỉ rõ bẫy đề.">So sánh bẫy</button>
+      <button data-prompt="Liệt kê các lỗi sai thường gặp của học sinh ở dạng câu này và mẹo tránh.">Lỗi hay gặp</button>
+      <button data-prompt="Mở rộng collocation, phrasal verb, word form &amp; từ đồng/trái nghĩa liên quan đến câu này.">Mở rộng 9+</button>
+    </div>
+    <form class="drawer-input" id="ai-form">
+      <input type="text" id="ai-input" placeholder="Hỏi thêm bất kỳ điều gì về câu này..." autocomplete="off" />
+      <button type="submit" class="btn btn-primary btn-sm" id="ai-send-btn"><i data-lucide="send"></i></button>
+    </form>
+  </aside>
+
+  <!-- Take Note Drawer -->
+  <div id="notes-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="notes-drawer" class="drawer hidden" aria-label="Sổ tay Take Note &amp; Highlight">
+    <div class="drawer-header">
+      <div>
+        <h3>Sổ tay Take Note &amp; Highlight</h3>
+        <p>Tất cả ghi chú &amp; cụm từ bạn đánh dấu trên bài</p>
+      </div>
+      <button class="icon-btn" id="notes-close-btn" aria-label="Đóng"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-tabs" id="notes-tabs">
+      <button class="active" data-ntab="notes">Ghi chú câu (<span id="ntab-notes-c">0</span>)</button>
+      <button data-ntab="highlights">Highlight (<span id="ntab-hl-c">0</span>)</button>
+    </div>
+    <div class="drawer-body" id="notes-list"></div>
+    <div class="drawer-footer">
+      <button class="btn btn-primary btn-sm" id="notes-copy-btn"><i data-lucide="copy"></i> Copy tất cả</button>
+      <button class="btn btn-ghost btn-sm danger-text" id="notes-clear-btn">Xoá hết</button>
+    </div>
+  </aside>
+
+  <!-- Generic Modal -->
+  <div id="modal-root" class="modal-backdrop hidden">
+    <div class="modal-card" id="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Xác nhận</h3>
+        <button class="icon-btn" id="modal-close-btn" aria-label="Đóng"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>
