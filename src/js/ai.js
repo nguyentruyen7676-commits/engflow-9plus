@@ -1,22 +1,23 @@
 // Gemini API Client · OCR Photo/PDF/Notes Parser · Deep Tutor · Question Generator · Highlight Classifier
-import { getLocalConfig } from './store.js';
+import { getLocalConfig, saveLocalConfig, DEFAULT_GEMINI_MODEL } from './store.js';
 
 export function hasAiKey() {
   return Boolean(getLocalConfig().geminiApiKey?.trim());
 }
 
-async function callGemini(parts, { systemInstruction = '', jsonMode = false, temperature = 0.3 } = {}) {
+async function callGemini(parts, { systemInstruction = '', jsonMode = false, temperature = 0.3, modelOverride = '' } = {}, _retried = false) {
   const { geminiApiKey, geminiModel } = getLocalConfig();
   if (!geminiApiKey?.trim()) {
     throw new Error('NO_API_KEY');
   }
-  const model = geminiModel || 'gemini-2.5-flash';
+  const model = modelOverride || geminiModel || DEFAULT_GEMINI_MODEL;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiApiKey.trim())}`;
 
   const body = {
     contents: [{ role: 'user', parts }],
     generationConfig: {
       temperature,
+      maxOutputTokens: 16384,
       ...(jsonMode ? { responseMimeType: 'application/json' } : {})
     }
   };
@@ -32,7 +33,22 @@ async function callGemini(parts, { systemInstruction = '', jsonMode = false, tem
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Lỗi Gemini API (${res.status}): ${errText.slice(0, 180)}`);
+    // Auto-fallback if Google retires a model and suggests a replacement in the 404 error
+    if (res.status === 404 && !_retried) {
+      const m = errText.match(/models\/([a-zA-Z0-9._-]+)/g);
+      const suggested = m?.map(s => s.replace('models/', '')).find(name => name !== model && name.includes('gemini'));
+      const fallbackModel = suggested || DEFAULT_GEMINI_MODEL;
+      if (fallbackModel !== model) {
+        saveLocalConfig({ geminiModel: fallbackModel });
+        return callGemini(parts, { systemInstruction, jsonMode, temperature, modelOverride: fallbackModel }, true);
+      }
+    }
+    let cleanMsg = errText.slice(0, 220);
+    try {
+      const parsedErr = JSON.parse(errText);
+      if (parsedErr?.error?.message) cleanMsg = parsedErr.error.message;
+    } catch {}
+    throw new Error(`Lỗi Gemini API (${res.status}): ${cleanMsg}`);
   }
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
@@ -42,22 +58,54 @@ async function callGemini(parts, { systemInstruction = '', jsonMode = false, tem
 
 function safeParseJson(str) {
   const cleaned = str.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/, '').trim();
-  return JSON.parse(cleaned);
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error('Dữ liệu AI trả về bị cắt ngắn. Thử chụp ít trang hơn mỗi lần nhé!');
+  }
 }
 
 // 1. OCR Photo(s) / Text -> Structured Questions (+ Passage) OR Flashcard/PV/Collocation/WordForm Deck
-export async function parseDocumentWithAi({ files = [], rawText = '', mode = 'exam', sourceName = 'Tài liệu' }) {
-  const parts = [];
+// Automatically batches large multi-page uploads (e.g. 10+ vocab photos) so JSON output stays accurate and never truncates.
+export async function parseDocumentWithAi({ files = [], rawText = '', mode = 'exam', sourceName = 'Tài liệu', onProgress }) {
+  const mediaFiles = files.filter(f => f.base64 && (f.mimeType.startsWith('image/') || f.mimeType === 'application/pdf'));
+  const batchSize = mode === 'vocab' ? 2 : 3;
+  const batches = [];
 
-  files.forEach(f => {
-    if (f.base64 && (f.mimeType.startsWith('image/') || f.mimeType === 'application/pdf')) {
-      parts.push({ inlineData: { mimeType: f.mimeType, data: f.base64 } });
+  if (mediaFiles.length === 0) {
+    batches.push([]);
+  } else {
+    for (let i = 0; i < mediaFiles.length; i += batchSize) {
+      batches.push(mediaFiles.slice(i, i + batchSize));
     }
-  });
+  }
 
-  if (mode === 'vocab') {
-    parts.push({
-      text: `Hãy đọc kỹ hình ảnh/nội dung tài liệu sau (từ "${sourceName}") và trích xuất toàn bộ từ vựng, phrasal verb, collocation hoặc word form quan trọng cho học sinh ôn thi TNTHPTQG 8-9+.
+  const systemInstruction = 'Bạn là chuyên gia biên soạn đề thi Tiếng Anh TNTHPTQG & V-ACT Việt Nam. Luôn trả về JSON hợp lệ, giải thích ngắn gọn, đúng bản chất.';
+  const allCards = [];
+  const seenPhrases = new Set();
+  const allQuestions = [];
+  let passageParts = [];
+  let title = '';
+  let kind = 'mixed';
+
+  for (let bi = 0; bi < batches.length; bi++) {
+    if (onProgress) {
+      onProgress(batches.length > 1
+        ? `⏳ Đang bóc tách nhóm ảnh ${bi + 1}/${batches.length} (${allCards.length || allQuestions.length} mục đã xong)...`
+        : '⏳ AI đang đọc & bóc tách nội dung thành bài học tương tác...');
+    }
+
+    const parts = batches[bi].map(f => ({ inlineData: { mimeType: f.mimeType, data: f.base64 } }));
+    const textNote = bi === 0 && rawText ? `\nNội dung văn bản bổ sung (nếu có):\n${rawText}` : '';
+
+    if (mode === 'vocab') {
+      parts.push({
+        text: `Hãy đọc kỹ hình ảnh/nội dung tài liệu sau (từ "${sourceName}", phần ${bi + 1}/${batches.length}) và trích xuất đầy đủ các từ vựng, phrasal verb, collocation hoặc word form quan trọng cho học sinh ôn thi TNTHPTQG 8-9+.
 Trả về JSON đúng định dạng sau (KHÔNG viết thêm gì ngoài JSON):
 {
   "cards": [
@@ -78,12 +126,11 @@ Trả về JSON đúng định dạng sau (KHÔNG viết thêm gì ngoài JSON):
       "note": "bẫy dễ sai / giới từ đi kèm / mẹo nhớ"
     }
   ]
-}
-Nội dung văn bản bổ sung (nếu có):\n${rawText}`
-    });
-  } else {
-    parts.push({
-      text: `Hãy đọc kỹ hình ảnh/nội dung đề thi Tiếng Anh sau (từ "${sourceName}"). Bóc tách chính xác bài đọc (nếu có) và toàn bộ câu hỏi. Nếu không có đáp án sẵn trên ảnh, hãy tự giải chính xác và giải thích rõ bẫy bằng tiếng Việt.
+}${textNote}`
+      });
+    } else {
+      parts.push({
+        text: `Hãy đọc kỹ hình ảnh/nội dung đề thi Tiếng Anh sau (từ "${sourceName}", phần ${bi + 1}/${batches.length}). Bóc tách chính xác bài đọc (nếu có) và toàn bộ câu hỏi. Nếu không có đáp án sẵn trên ảnh, hãy tự giải chính xác và giải thích rõ bẫy bằng tiếng Việt.
 Trả về JSON đúng định dạng sau (KHÔNG viết thêm gì ngoài JSON):
 {
   "title": "Tên ngắn gọn của đề/bài đọc",
@@ -104,17 +151,32 @@ Trả về JSON đúng định dạng sau (KHÔNG viết thêm gì ngoài JSON):
       "note": "Take Note ngắn: collocation, phrasal verb hoặc công thức cần nhớ"
     }
   ]
-}
-Nội dung văn bản bổ sung (nếu có):\n${rawText}`
-    });
+}${textNote}`
+      });
+    }
+
+    const raw = await callGemini(parts, { systemInstruction, jsonMode: true, temperature: 0.2 });
+    const parsed = safeParseJson(raw);
+
+    if (mode === 'vocab') {
+      (parsed.cards || []).forEach(c => {
+        const key = String(c.phrase || '').trim().toLowerCase();
+        if (key && !seenPhrases.has(key)) {
+          seenPhrases.add(key);
+          allCards.push(c);
+        }
+      });
+    } else {
+      if (!title && parsed.title) title = parsed.title;
+      if (parsed.kind) kind = parsed.kind;
+      if (parsed.passageText?.trim()) passageParts.push(parsed.passageText.trim());
+      if (Array.isArray(parsed.questions)) allQuestions.push(...parsed.questions);
+    }
   }
 
-  const raw = await callGemini(parts, {
-    systemInstruction: 'Bạn là chuyên gia biên soạn đề thi Tiếng Anh TNTHPTQG & V-ACT Việt Nam. Luôn trả về JSON hợp lệ, giải thích ngắn gọn, đúng bản chất.',
-    jsonMode: true,
-    temperature: 0.2
-  });
-  return safeParseJson(raw);
+  return mode === 'vocab'
+    ? { cards: allCards }
+    : { title: title || 'Bài đọc mới', kind, passageText: passageParts.join('\n\n'), questions: allQuestions };
 }
 
 // 2. Quick Highlight Lookup & Auto-Classify (1-tap -> OpenQuiz deck)

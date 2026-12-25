@@ -91,8 +91,8 @@ export function renderSettingsView(root) {
           <div class="field">
             <label>Model</label>
             <select class="select" id="cfg-gemini-model">
-              <option value="gemini-2.5-flash" ${cfg.geminiModel === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Nhanh &amp; Đọc ảnh tốt nhất)</option>
-              <option value="gemini-2.0-flash" ${cfg.geminiModel === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash (Nhẹ)</option>
+              <option value="gemini-3.5-flash-lite" ${cfg.geminiModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite (Khuyên dùng · Nhanh &amp; Đọc ảnh chuẩn)</option>
+              <option value="gemini-flash-latest" ${cfg.geminiModel === 'gemini-flash-latest' ? 'selected' : ''}>gemini-flash-latest (Tự động chọn bản Flash mới nhất)</option>
             </select>
           </div>
         </div>

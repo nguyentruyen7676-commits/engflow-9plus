@@ -181,9 +181,17 @@ function renderImportTab(box, st, nav) {
       toast('Hãy chụp ảnh, tải file hoặc dán nội dung trước nhé!');
       return;
     }
+    const runBtn = box.querySelector('#imp-run-ai');
+    runBtn.disabled = true;
     statusEl.textContent = '⏳ AI đang đọc & bóc tách nội dung thành bài học tương tác...';
     try {
-      const parsed = await parseDocumentWithAi({ files: uploadedFiles, rawText, mode, sourceName: srcObj?.name || 'Tài liệu' });
+      const parsed = await parseDocumentWithAi({
+        files: uploadedFiles,
+        rawText,
+        mode,
+        sourceName: srcObj?.name || 'Tài liệu',
+        onProgress: (msg) => { statusEl.textContent = msg; }
+      });
       if (mode === 'vocab') {
         const cards = Array.isArray(parsed.cards) ? parsed.cards : [];
         cards.forEach(c => addCustomCard({ ...c, sourceId: srcId, word: c.phrase }));
@@ -218,6 +226,10 @@ function renderImportTab(box, st, nav) {
       }
     } catch (err) {
       statusEl.innerHTML = `<span class="danger-text">❌ ${esc(err.message)}</span>`;
+    } finally {
+      runBtn.disabled = false;
+      const pvEl = box.querySelector('#imp-previews');
+      if (pvEl && uploadedFiles.length === 0) pvEl.innerHTML = '';
     }
   };
 

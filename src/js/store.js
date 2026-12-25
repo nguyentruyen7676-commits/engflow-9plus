@@ -35,18 +35,25 @@ export const CAT_LABELS = {
   custom: 'Tự nạp / Trường'
 };
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const DEPRECATED_MODELS = new Set(['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']);
+
 // Local device-only secrets (API keys & Supabase config — NEVER leaked to leaderboard)
 export function getLocalConfig() {
   try {
+    const saved = JSON.parse(localStorage.getItem(SECRETS_KEY) || '{}');
+    const model = saved.geminiModel && !DEPRECATED_MODELS.has(saved.geminiModel)
+      ? saved.geminiModel
+      : DEFAULT_GEMINI_MODEL;
     return {
       geminiApiKey: '',
-      geminiModel: 'gemini-2.5-flash',
       supabaseUrl: '',
       supabaseAnonKey: '',
-      ...JSON.parse(localStorage.getItem(SECRETS_KEY) || '{}')
+      ...saved,
+      geminiModel: model
     };
   } catch {
-    return { geminiApiKey: '', geminiModel: 'gemini-2.5-flash', supabaseUrl: '', supabaseAnonKey: '' };
+    return { geminiApiKey: '', geminiModel: DEFAULT_GEMINI_MODEL, supabaseUrl: '', supabaseAnonKey: '' };
   }
 }
 
